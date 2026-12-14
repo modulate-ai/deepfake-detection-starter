@@ -1,6 +1,11 @@
 {
   "name": "deepfake-detection-starter",
   "version": "0.1.0",
+  "description": "Next.js starter that checks whether a voice recording is real or AI-generated with Modulate's Velma Deepfake Detection API. One-click deploy to Vercel.",
+  "keywords": ["deepfake-detection", "ai-voice-detection", "voice-cloning", "synthetic-voice-detection", "audio-deepfake", "nextjs", "nextjs-template", "vercel", "modulate", "velma"],
+  "homepage": "https://github.com/modulate-ai/deepfake-detection-starter#readme",
+  "repository": { "type": "git", "url": "https://github.com/modulate-ai/deepfake-detection-starter.git" },
+  "license": "MIT",
   "private": true,
   "scripts": {
     "dev": "next dev",
