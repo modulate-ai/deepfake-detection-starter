@@ -30,6 +30,8 @@ The result screenshots use a clip made with the macOS text-to-speech voice, so t
 - [Batch or streaming](#batch-or-streaming)
 - [Limits and rate limiting](#limits-and-rate-limiting)
 - [Add sample clips](#add-sample-clips)
+- [Tests](#tests)
+- [Limitations](#limitations)
 - [Screenshots](#screenshots)
 - [Project structure](#project-structure)
 
@@ -82,7 +84,7 @@ pnpm dev
 
 Open <http://localhost:3000>.
 
-Other scripts: `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `pnpm start`.
+Other scripts: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm start`.
 
 ## Environment variables
 
@@ -249,6 +251,33 @@ The sample picker reads `public/samples/manifest.json`. It ships as an empty arr
 
 Only add clips you recorded yourself or whose licence allows public redistribution. Keep them under 15 seconds.
 
+## Tests
+
+```bash
+pnpm test
+```
+
+[Vitest](https://vitest.dev) runs 35 tests in under a second. They need no network and no Velma key: Velma is replaced by a stubbed `fetch`, so a test run never spends credits.
+
+| File | Covers |
+|---|---|
+| `tests/interpret.test.ts` | Duration weighting, `no-content` exclusion, the label cut-offs at their exact edges, mean confidence |
+| `tests/rate-limit.test.ts` | The per-IP window, `Retry-After`, per-address counters, refused requests not counting |
+| `tests/velma.test.ts` | `extensionOf`, and that the upload cap stays under Vercel's body limit |
+| `tests/route.test.ts` | Every error code in `/api/detect`, how each Velma status is mapped, the `X-API-Key` header, and that the key never appears in a response |
+
+CI runs lint, the type check, the tests and a build on every push and pull request.
+
+## Limitations
+
+- **Batch only.** The clip is analysed after you finish. There is no live scoring, see [Batch or streaming](#batch-or-streaming).
+- **The labels are this repo's choice.** Modulate publishes no clip-level threshold. `LIKELY_REAL_MIN` (0.75) and `LIKELY_SYNTHETIC_MAX` (0.25) in `lib/interpret.ts` are demo defaults. Tune them on your own labelled recordings.
+- **No accuracy measurement.** The tests check the code, not detection quality. The screenshots use a macOS text-to-speech clip.
+- **The rate limiter is per instance.** It lives in memory, and on serverless hosts each instance counts on its own. It reads the first `x-forwarded-for` address, so only trust it behind a proxy that sets that header.
+- **Small uploads.** 4 MB in the demo, against 100 MB at Velma, because of Vercel's request body limit.
+- **Hosted demos spend your credits.** Anyone who can reach a public deployment can run clips against your key, up to the rate limit.
+- **No bundled sample clips.** The picker stays hidden until you add clips, see [Add sample clips](#add-sample-clips).
+
 ## Screenshots
 
 | Desktop | Mobile |
@@ -282,9 +311,12 @@ deepfake-detection-starter/
 │   ├── rate-limit.ts           in-memory per-IP limiter
 │   ├── audio.ts                waveform decoding and recording helpers
 │   └── utils.ts                class name helper
+├── tests/                      Vitest suite: interpret, rate limit, velma helpers, /api/detect
 ├── public/samples/             manifest.json and your sample clips
 ├── docs/screenshots/           UI screenshots used in this README
 ├── assets/banner.png           README banner
+├── .github/workflows/ci.yml    lint, type check, tests, build
+├── CONTRIBUTING.md             how to contribute
 ├── .env.example                VELMA_API_KEY placeholder
 └── LICENSE                     MIT
 ```
