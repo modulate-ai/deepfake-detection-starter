@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The leftover scaffold comment in `next.config.ts`.
 
+### Security
+
+- `next` 16.4.1 to 16.4.6. 16.4.1 is affected by seven moderate advisories fixed in 16.4.5, including cache poisoning with Cache Components, which this app turns on. A clean `next build` on 16.4.1 also stops with `SecurityFatalError`, which would fail the build step in CI.
+
 ## [0.1.0]
 
 First release: upload, record or pick a clip, send it to the Velma batch deepfake endpoint through `/api/detect`, and read the result on a meter with a plain label.
