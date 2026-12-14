@@ -4,7 +4,7 @@
 
 # Velma Deepfake Detection Starter
 
-A small Next.js app that sends a voice clip to Modulate's Velma Deepfake Detection API and shows what comes back. Upload a file, record from the microphone or pick a sample, press Analyse, and read the result on a meter with a plain label.
+Check whether a voice recording is real or AI-generated. This open-source Next.js starter template sends a voice clip to Modulate's Velma Deepfake Detection API, which flags AI-generated, cloned and text-to-speech voices, and shows what comes back. Upload a file, record from the microphone or pick a sample, press Analyse, and read the result on a meter with a plain label. It deploys to Vercel in one click.
 
 **This version analyses the clip after you finish. It does not stream live audio.** See [Batch or streaming](#batch-or-streaming) for why.
 
@@ -19,6 +19,7 @@ The result screenshots use a clip made with the macOS text-to-speech voice, so t
 ## Table of contents
 
 - [Get started in three steps](#get-started-in-three-steps)
+- [Common questions](#common-questions)
 - [Run locally](#run-locally)
 - [Environment variables](#environment-variables)
 - [How it works](#how-it-works)
@@ -29,6 +30,8 @@ The result screenshots use a clip made with the macOS text-to-speech voice, so t
 - [Batch or streaming](#batch-or-streaming)
 - [Limits and rate limiting](#limits-and-rate-limiting)
 - [Add sample clips](#add-sample-clips)
+- [Tests](#tests)
+- [Limitations](#limitations)
 - [Screenshots](#screenshots)
 - [Project structure](#project-structure)
 
@@ -40,6 +43,32 @@ The result screenshots use a clip made with the macOS text-to-speech voice, so t
    [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmodulate-ai%2Fdeepfake-detection-starter&env=VELMA_API_KEY&envDescription=Your%20Modulate%20Velma%20API%20key&envLink=https%3A%2F%2Fplatform.modulate.ai%2Fsignin)
 
 3. **Open the app.** Choose a clip, press **Analyse clip**, read the result.
+
+## Common questions
+
+### How can I tell if a voice recording is fake or cloned?
+
+Open the app, upload the recording (or record one), and press **Analyse clip**. Velma scores the clip window by window, and the app turns the share of natural speech into a label: Likely real, Unsure or Likely synthetic. See [From windows to a label](#from-windows-to-a-label) for the cut-offs.
+
+### Can I add this check to my own app where users upload audio?
+
+Yes. The server-side part is one route, [`app/api/detect/route.ts`](app/api/detect/route.ts), which forwards the clip to Velma's batch endpoint with your key and returns the result. Copy it, or call the same endpoint from your own backend. Keep the key on the server: see [How the key is protected](#how-the-key-is-protected).
+
+### What does it cost?
+
+The app is MIT-licensed. Velma lists Deepfake and Synthetic Voice Detection at $0.25 per hour of audio, with a minimum of $0.05 per API call ([pricing](https://www.modulate.ai/api-pricing?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m1_repo2), checked 2026-12-14). The app makes one API call per clip.
+
+### How accurate is it?
+
+Modulate publishes its own results on the [Deepfake Detection benchmark page](https://docs.modulate.ai/benchmarks/deepfake-detection?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m1_repo2). This repo makes no accuracy claim. Scores are estimates, so test on recordings like yours before you rely on a label.
+
+### Can it check live audio, such as a call?
+
+Not this app: it analyses a clip after you finish. For live microphone audio, see [velma-browser-streaming-example](https://github.com/modulate-ai/velma-browser-streaming-example), and [Batch or streaming](#batch-or-streaming) for why this one uses batch.
+
+### Does it store the audio?
+
+No. The route sends the clip to Modulate's API and returns the result. Nothing is written to disk. Per Modulate's [FAQ](https://docs.modulate.ai/faq?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m1_repo2), self-serve accounts are enrolled in model improvement unless they opt out, so do not send audio you may not share.
 
 ## Run locally
 
@@ -55,7 +84,7 @@ pnpm dev
 
 Open <http://localhost:3000>.
 
-Other scripts: `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `pnpm start`.
+Other scripts: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm start`.
 
 ## Environment variables
 
@@ -222,6 +251,33 @@ The sample picker reads `public/samples/manifest.json`. It ships as an empty arr
 
 Only add clips you recorded yourself or whose licence allows public redistribution. Keep them under 15 seconds.
 
+## Tests
+
+```bash
+pnpm test
+```
+
+[Vitest](https://vitest.dev) runs 35 tests in under a second. They need no network and no Velma key: Velma is replaced by a stubbed `fetch`, so a test run never spends credits.
+
+| File | Covers |
+|---|---|
+| `tests/interpret.test.ts` | Duration weighting, `no-content` exclusion, the label cut-offs at their exact edges, mean confidence |
+| `tests/rate-limit.test.ts` | The per-IP window, `Retry-After`, per-address counters, refused requests not counting |
+| `tests/velma.test.ts` | `extensionOf`, and that the upload cap stays under Vercel's body limit |
+| `tests/route.test.ts` | Every error code in `/api/detect`, how each Velma status is mapped, the `X-API-Key` header, and that the key never appears in a response |
+
+CI runs lint, the type check, the tests and a build on every push and pull request.
+
+## Limitations
+
+- **Batch only.** The clip is analysed after you finish. There is no live scoring, see [Batch or streaming](#batch-or-streaming).
+- **The labels are this repo's choice.** Modulate publishes no clip-level threshold. `LIKELY_REAL_MIN` (0.75) and `LIKELY_SYNTHETIC_MAX` (0.25) in `lib/interpret.ts` are demo defaults. Tune them on your own labelled recordings.
+- **No accuracy measurement.** The tests check the code, not detection quality. The screenshots use a macOS text-to-speech clip.
+- **The rate limiter is per instance.** It lives in memory, and on serverless hosts each instance counts on its own. It reads the first `x-forwarded-for` address, so only trust it behind a proxy that sets that header.
+- **Small uploads.** 4 MB in the demo, against 100 MB at Velma, because of Vercel's request body limit.
+- **Hosted demos spend your credits.** Anyone who can reach a public deployment can run clips against your key, up to the rate limit.
+- **No bundled sample clips.** The picker stays hidden until you add clips, see [Add sample clips](#add-sample-clips).
+
 ## Screenshots
 
 | Desktop | Mobile |
@@ -255,9 +311,12 @@ deepfake-detection-starter/
 │   ├── rate-limit.ts           in-memory per-IP limiter
 │   ├── audio.ts                waveform decoding and recording helpers
 │   └── utils.ts                class name helper
+├── tests/                      Vitest suite: interpret, rate limit, velma helpers, /api/detect
 ├── public/samples/             manifest.json and your sample clips
 ├── docs/screenshots/           UI screenshots used in this README
 ├── assets/banner.png           README banner
+├── .github/workflows/ci.yml    lint, type check, tests, build
+├── CONTRIBUTING.md             how to contribute
 ├── .env.example                VELMA_API_KEY placeholder
 └── LICENSE                     MIT
 ```
@@ -266,5 +325,7 @@ deepfake-detection-starter/
 
 - [Velma Deepfake Detection docs](https://docs.modulate.ai/get-started/deepfake?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m1_repo2)
 - [Authentication and rate limits](https://docs.modulate.ai/guides/authentication?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m1_repo2)
+- [Pricing](https://www.modulate.ai/api-pricing?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m1_repo2)
+- Related Modulate repos: [velma-browser-streaming-example](https://github.com/modulate-ai/velma-browser-streaming-example) (live microphone streaming) · [velma-mcp](https://github.com/modulate-ai/velma-mcp) (deepfake checks from MCP clients such as Cursor) · [velma-skills](https://github.com/modulate-ai/velma-skills)
 
 Released under the [MIT licence](LICENSE).

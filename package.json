@@ -1,12 +1,19 @@
 {
   "name": "deepfake-detection-starter",
   "version": "0.1.0",
+  "description": "Next.js starter that checks whether a voice recording is real or AI-generated with Modulate's Velma Deepfake Detection API. One-click deploy to Vercel.",
+  "keywords": ["deepfake-detection", "ai-voice-detection", "voice-cloning", "synthetic-voice-detection", "audio-deepfake", "nextjs", "nextjs-template", "vercel", "modulate", "velma"],
+  "homepage": "https://github.com/modulate-ai/deepfake-detection-starter#readme",
+  "repository": { "type": "git", "url": "https://github.com/modulate-ai/deepfake-detection-starter.git" },
+  "license": "MIT",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -17,7 +24,7 @@
     "cn": "^0.4.0",
     "framer-motion": "^14.1.1",
     "lucide-react": "^1.56.0",
-    "next": "16.4.1",
+    "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "tailwind-merge": "^3.7.0",
@@ -25,14 +32,18 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
-    "@types/node": "^20",
+    "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.5.1",
     "shadcn": "^4.22.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "packageManager": "pnpm@11.25.0"
 }
