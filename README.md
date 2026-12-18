@@ -91,6 +91,7 @@ Other scripts: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm s
 | Name | Required | Description |
 |---|---|---|
 | `VELMA_API_KEY` | Yes | Your Modulate API key. Read on the server only. |
+| `NEXT_PUBLIC_SITE_URL` | No | Full URL of your deployment, including the scheme, for social preview images. Defaults to `http://localhost:3000`. |
 
 ## How it works
 
