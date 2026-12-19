@@ -7,6 +7,11 @@ describe("extensionOf", () => {
     expect(extensionOf("a.b.c.mp3")).toBe("mp3");
   });
 
+  it("uses the last dot even at the start or end of the filename", () => {
+    expect(extensionOf(".hidden")).toBe("hidden");
+    expect(extensionOf("recording.wav.")).toBe("");
+  });
+
   it("returns an empty string when there is no extension", () => {
     expect(extensionOf("recording")).toBe("");
     expect(extensionOf("")).toBe("");
