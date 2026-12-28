@@ -24,3 +24,4 @@ Node 22 (see `.nvmrc`) and pnpm. The tests take under a second and need no netwo
 ## Pull requests
 
 Say what changed and why, and paste the output of `pnpm lint && pnpm typecheck && pnpm test`. For UI changes, attach a screenshot.
+Use the [pull request template](.github/pull_request_template.md) when opening a pull request.
